@@ -579,11 +579,167 @@ svg.icon-fill { fill: currentColor; stroke: none; }
   box-shadow: 0 0 18px -6px rgba(255, 42, 42, 0.8);
 }
 
-/* Sub-filtros de gorras (tipo y talla) */
-.subfilters { display: grid; gap: 2px; margin: -0.6rem 0 1.4rem; }
-.filters--sub { margin-bottom: 0; padding: 6px 0; }
-.chip--sm { min-height: 34px; padding: 0 0.85rem; font-size: 0.78rem; }
-.filters--sub + .filters--sub { padding-left: 14px; border-left: 2px solid var(--neon-soft); }
+/* Módulo de filtros del catálogo */
+.shop-filter {
+  margin-bottom: 1.6rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 4px);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 42, 42, 0.08), transparent 55%),
+    linear-gradient(180deg, var(--carbon-2), var(--carbon));
+}
+.shop-filter__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  padding-bottom: 0.9rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.shop-filter__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font: 400 1.45rem/1 var(--font-display);
+  letter-spacing: 0.06em;
+  color: var(--hueso);
+}
+.shop-filter__title svg { width: 20px; height: 20px; fill: none; stroke: var(--neon); stroke-width: 2.2; stroke-linecap: round; }
+.shop-filter__count { margin: 0; color: var(--muted); font-size: 0.82rem; }
+.shop-filter__clear {
+  margin-left: auto;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--plata);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.25s, color 0.25s;
+}
+.shop-filter__clear:hover { border-color: var(--neon); color: #fff; }
+.shop-filter__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+@media (min-width: 960px) {
+  .shop-filter { padding: 1.2rem 1.4rem; }
+  .shop-filter__body { grid-template-columns: auto auto 1fr; gap: 2rem; align-items: start; }
+}
+
+.fgroup { min-width: 0; }
+.fgroup__label {
+  margin: 0 0 0.55rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.fgroup__note { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--plata); }
+
+.fcount {
+  min-width: 22px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--plata);
+}
+
+/* Categoría: control segmentado */
+.seg { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: rgba(0, 0, 0, 0.35); }
+.seg__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 38px;
+  padding: 0 0.95rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--plata);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.25s, color 0.25s, box-shadow 0.25s;
+}
+.seg__btn:hover { color: #fff; }
+.seg__btn[aria-pressed='true'] { background: var(--neon); color: #fff; box-shadow: 0 0 20px -6px rgba(255, 42, 42, 0.95); }
+.seg__btn[aria-pressed='true'] .fcount { background: rgba(0, 0, 0, 0.3); color: #fff; }
+
+/* Tarjetas seleccionables (tipo y talla) */
+.ftiles { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.ftiles::-webkit-scrollbar { display: none; }
+.ftiles[hidden] { display: none; }
+.ftile {
+  position: relative;
+  flex: 0 0 auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--hueso);
+  cursor: pointer;
+  transition: border-color 0.25s, background-color 0.25s, box-shadow 0.25s, transform 0.25s var(--ease), opacity 0.25s;
+}
+.ftile:hover:not(:disabled) { border-color: var(--plata); transform: translateY(-2px); }
+.ftile[aria-pressed='true'] {
+  border-color: var(--neon);
+  background: linear-gradient(180deg, rgba(255, 42, 42, 0.18), rgba(76, 7, 6, 0.55));
+  box-shadow: 0 0 22px -8px rgba(255, 42, 42, 0.95), inset 0 0 0 1px rgba(255, 42, 42, 0.35);
+}
+.ftile[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--neon) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 11px no-repeat;
+  box-shadow: 0 0 10px rgba(255, 42, 42, 0.8);
+}
+.ftile[aria-pressed='true'] .fcount { background: var(--neon); color: #fff; }
+.ftile:disabled { opacity: 0.35; cursor: not-allowed; }
+.ftile:focus-visible, .seg__btn:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+
+.ftile--tipo { flex: 1 1 0; min-width: 150px; display: flex; align-items: center; gap: 0.7rem; min-height: 60px; padding: 0.55rem 0.8rem 0.55rem 0.65rem; text-align: left; }
+.ftile svg.ftile__ico {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  padding: 7px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  fill: none;
+  stroke: var(--plata);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ftile[aria-pressed='true'] svg.ftile__ico { background: rgba(255, 42, 42, 0.2); stroke: #fff; }
+.ftile__txt { display: grid; gap: 2px; }
+.ftile__txt b { font: 400 1.25rem/1 var(--font-display); letter-spacing: 0.05em; }
+.ftile__txt small { font-size: 0.68rem; color: var(--muted); }
+
+.ftile--size {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 82px;
+  min-height: 76px;
+  padding: 0.55rem 0.7rem;
+}
+.ftile--size b { font: 400 1.5rem/1 var(--font-display); letter-spacing: 0.03em; }
+.ftile--size small { font-size: 0.64rem; color: var(--muted); }
+.ftile--size .fcount { margin-top: 2px; }
 
 /* Paginación */
 .pager {

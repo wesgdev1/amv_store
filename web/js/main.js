@@ -20,66 +20,104 @@ if (promos.length) {
 const featured = document.getElementById('featured-grid');
 featured.innerHTML = PRODUCTS.filter((p) => p.destacado).map(productCard).join('');
 
-/* ---------- Catálogo: filtros + paginación (todo en el front) ---------- */
+/* ---------- Catálogo: módulo de filtros + paginación (todo en el front) ---------- */
 const POR_PAGINA = 12; // productos por página
-const TALLAS_CERRADA = ['7 1/8', '7 1/4', '7 3/8'];
-const CATS = ['todos', 'gorras', 'zapatos'];
-const TIPOS = ['todas', 'CERRADA', 'BROCHE'];
+const TALLAS_CERRADA = [
+  { label: '7 1/8', cm: 56.8 },
+  { label: '7 1/4', cm: 57.7 },
+  { label: '7 3/8', cm: 58.7 },
+];
+const CATS = [
+  { id: 'todos', label: 'Todo' },
+  { id: 'gorras', label: 'Gorras' },
+  { id: 'zapatos', label: 'Zapatos' },
+];
+const TIPOS = [
+  { id: 'CERRADA', label: 'Cerrada', sub: 'Fitted · por talla', ico: '<path d="M4 15a8 8 0 0 1 16 0"/><path d="M4 15h16"/><path d="M12 7v8"/>' },
+  { id: 'BROCHE', label: 'Broche', sub: 'Ajustable · talla única', ico: '<path d="M4 15a8 8 0 0 1 16 0"/><path d="M4 15h16"/><path d="M9 18h6"/><circle cx="12" cy="18" r="1.4"/>' },
+];
 
 const grid = document.getElementById('catalog-grid');
-const filterBtns = [...document.querySelectorAll('[data-filter]')];
-const subBox = document.querySelector('[data-subfilters]');
-const tipoBox = document.querySelector('[data-tipo-filters]');
-const tallaBox = document.querySelector('[data-talla-filters]');
 const pager = document.querySelector('[data-pager]');
+const $f = (sel) => document.querySelector(sel);
+const catGroup = $f('[data-cat-group]');
+const tipoGroup = $f('[data-tipo-group]');
+const tipoTiles = $f('[data-tipo-tiles]');
+const tallaTiles = $f('[data-talla-tiles]');
+const tallaLabel = $f('[data-talla-label]');
+const tallaNote = $f('[data-talla-note]');
+const countEl = $f('[data-result-count]');
+const clearBtn = $f('[data-clear]');
 
-const state = { cat: 'todos', tipo: 'todas', talla: '', page: 1 };
+// tipo: '' | 'CERRADA' | 'BROCHE' · tallas: varias a la vez (cualquiera de ellas)
+const state = { cat: 'todos', tipo: '', tallas: new Set(), page: 1 };
 
-const gorras = PRODUCTS.filter((p) => p.categoria === 'gorras');
-const esTipo = (p, tipo) => (tipo === 'BROCHE' ? esBroche(p) : !esBroche(p));
-const tieneTalla = (p, talla) => p.tallas.some((t) => t.label === talla && t.disponible !== false);
+const disponible = (p, label) => p.tallas.some((t) => t.label === label && t.disponible !== false);
+const deCat = (cat) => (cat === 'todos' ? PRODUCTS : PRODUCTS.filter((p) => p.categoria === cat));
+const gorras = deCat('gorras');
+const cerradas = gorras.filter((p) => !esBroche(p));
 
-// Contadores en los chips de categoría
-filterBtns.forEach((b) => {
-  const f = b.dataset.filter;
-  const n = f === 'todos' ? PRODUCTS.length : PRODUCTS.filter((p) => p.categoria === f).length;
-  b.querySelector('[data-n]').textContent = n;
-});
+// Tallas de calzado que existen en el catálogo (EU), ordenadas
+const TALLAS_CALZADO = [
+  ...new Map(
+    deCat('zapatos')
+      .flatMap((p) => p.tallas.filter((t) => t.disponible !== false))
+      .map((t) => [t.label, { label: t.label, cm: t.cm }])
+  ).values(),
+].sort((a, b) => Number(a.label) - Number(b.label));
+
+const modoTallas = () => (state.cat === 'zapatos' ? 'zapatos' : 'gorras');
 
 function filtrados() {
-  let list = state.cat === 'todos' ? PRODUCTS : PRODUCTS.filter((p) => p.categoria === state.cat);
-  if (state.cat === 'gorras') {
-    if (state.tipo !== 'todas') list = list.filter((p) => esTipo(p, state.tipo));
-    if (state.tipo === 'CERRADA' && state.talla) list = list.filter((p) => tieneTalla(p, state.talla));
-  }
+  let list = deCat(state.cat);
+  if (state.tipo) list = list.filter((p) => p.categoria === 'gorras' && esBroche(p) === (state.tipo === 'BROCHE'));
+  if (state.tallas.size) list = list.filter((p) => [...state.tallas].some((t) => disponible(p, t)));
   return list;
 }
 
-const chip = (label, n, pressed, attrs) =>
-  `<button class="chip chip--sm" type="button" ${attrs} aria-pressed="${pressed}">${esc(label)} <span>${n}</span></button>`;
+const n = (x) => `<span class="fcount">${x}</span>`;
 
-function renderSubfilters() {
-  const enGorras = state.cat === 'gorras';
-  subBox.hidden = !enGorras;
-  if (!enGorras) return;
+function renderFiltros() {
+  // Categoría
+  catGroup.innerHTML = CATS.map(
+    (c) =>
+      `<button type="button" class="seg__btn" data-cat="${c.id}" aria-pressed="${state.cat === c.id}">${c.label}${n(deCat(c.id).length)}</button>`
+  ).join('');
 
-  const cerradas = gorras.filter((p) => !esBroche(p));
-  tipoBox.innerHTML = [
-    chip('Todas', gorras.length, state.tipo === 'todas', 'data-tipo="todas"'),
-    chip('Cerradas', cerradas.length, state.tipo === 'CERRADA', 'data-tipo="CERRADA"'),
-    chip('Broche', gorras.length - cerradas.length, state.tipo === 'BROCHE', 'data-tipo="BROCHE"'),
-  ].join('');
+  // Tipo de gorra (no aplica a zapatos)
+  tipoGroup.hidden = state.cat === 'zapatos';
+  tipoTiles.innerHTML = TIPOS.map((t) => {
+    const total = t.id === 'BROCHE' ? gorras.length - cerradas.length : cerradas.length;
+    return `<button type="button" class="ftile ftile--tipo" data-tipo="${t.id}" aria-pressed="${state.tipo === t.id}" ${total ? '' : 'disabled'}>
+        <svg class="ftile__ico" viewBox="0 0 24 24" aria-hidden="true">${t.ico}</svg>
+        <span class="ftile__txt"><b>${t.label}</b><small>${t.sub}</small></span>
+        ${n(total)}
+      </button>`;
+  }).join('');
 
-  // Tallas: solo para gorras cerradas
-  tallaBox.hidden = state.tipo !== 'CERRADA';
-  if (state.tipo === 'CERRADA') {
-    tallaBox.innerHTML = [
-      chip('Todas las tallas', cerradas.length, !state.talla, 'data-talla=""'),
-      ...TALLAS_CERRADA.map((t) =>
-        chip(t, cerradas.filter((p) => tieneTalla(p, t)).length, state.talla === t, `data-talla="${t}"`)
-      ),
-    ].join('');
-  }
+  // Tallas: gorras cerradas o calzado según la categoría
+  const zapatos = modoTallas() === 'zapatos';
+  const broche = state.tipo === 'BROCHE';
+  tallaLabel.textContent = zapatos ? 'Talla de calzado (EU)' : 'Talla de gorra cerrada';
+  tallaNote.hidden = !broche;
+  tallaNote.textContent = 'Las gorras de broche son ajustables: talla única.';
+  const lista = zapatos ? TALLAS_CALZADO : TALLAS_CERRADA;
+  const base = zapatos ? deCat('zapatos') : cerradas;
+  tallaTiles.hidden = broche;
+  tallaTiles.innerHTML = lista.length
+    ? lista
+        .map((t) => {
+          const total = base.filter((p) => disponible(p, t.label)).length;
+          const on = state.tallas.has(t.label);
+          return `<button type="button" class="ftile ftile--size" data-talla="${esc(t.label)}" aria-pressed="${on}" ${total || on ? '' : 'disabled'}>
+              <b>${esc(t.label)}</b>${t.cm ? `<small>${t.cm} cm</small>` : ''}${n(total)}
+            </button>`;
+        })
+        .join('')
+    : '<p class="fgroup__note">Sin tallas cargadas.</p>';
+
+  const activos = state.cat !== 'todos' || state.tipo || state.tallas.size;
+  clearBtn.hidden = !activos;
 }
 
 function renderPager(total, paginas) {
@@ -101,10 +139,10 @@ function renderPager(total, paginas) {
     <div class="pager__nav">
       <button class="pager__btn" type="button" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''} aria-label="Página anterior">‹</button>
       ${nums
-        .map((n) =>
-          n === '…'
+        .map((x) =>
+          x === '…'
             ? '<span class="pager__dots" aria-hidden="true">…</span>'
-            : `<button class="pager__btn" type="button" data-page="${n}" ${n === page ? 'aria-current="page"' : ''} aria-label="Página ${n}">${n}</button>`
+            : `<button class="pager__btn" type="button" data-page="${x}" ${x === page ? 'aria-current="page"' : ''} aria-label="Página ${x}">${x}</button>`
         )
         .join('')}
       <button class="pager__btn" type="button" data-page="${page + 1}" ${page === paginas ? 'disabled' : ''} aria-label="Página siguiente">›</button>
@@ -112,13 +150,13 @@ function renderPager(total, paginas) {
 }
 
 function render({ updateURL = true } = {}) {
-  filterBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === state.cat)));
-  renderSubfilters();
+  renderFiltros();
 
   const list = filtrados();
   const paginas = Math.max(1, Math.ceil(list.length / POR_PAGINA));
   state.page = Math.min(Math.max(1, state.page), paginas);
   const pagina = list.slice((state.page - 1) * POR_PAGINA, state.page * POR_PAGINA);
+  countEl.textContent = `${list.length} ${list.length === 1 ? 'producto' : 'productos'}`;
 
   grid.innerHTML = pagina.length
     ? pagina.map(productCard).join('')
@@ -139,39 +177,57 @@ function render({ updateURL = true } = {}) {
     const url = new URL(location.href);
     const set = (k, v) => (v ? url.searchParams.set(k, v) : url.searchParams.delete(k));
     set('cat', state.cat !== 'todos' && state.cat);
-    set('tipo', state.cat === 'gorras' && state.tipo !== 'todas' && state.tipo.toLowerCase());
-    set('talla', state.cat === 'gorras' && state.tipo === 'CERRADA' && state.talla);
+    set('tipo', state.tipo.toLowerCase());
+    set('talla', [...state.tallas].join(','));
     set('p', state.page > 1 && state.page);
     history.replaceState(null, '', url);
   }
 }
 
-function setFilter(cat, opts) {
-  state.cat = CATS.includes(cat) ? cat : 'todos';
-  state.tipo = 'todas';
-  state.talla = '';
-  state.page = 1;
-  render(opts);
+function setCat(cat) {
+  const nueva = CATS.some((c) => c.id === cat) ? cat : 'todos';
+  // Las tallas de gorra y de calzado no se mezclan
+  const modoAntes = modoTallas();
+  state.cat = nueva;
+  if (modoTallas() !== modoAntes) state.tallas.clear();
+  if (nueva === 'zapatos') state.tipo = '';
+}
+
+function resetFiltros() {
+  state.cat = 'todos';
+  state.tipo = '';
+  state.tallas.clear();
 }
 
 const irAlCatalogo = () => document.getElementById('catalogo').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-filterBtns.forEach((b) => b.addEventListener('click', () => setFilter(b.dataset.filter)));
-tipoBox.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-tipo]');
-  if (!b) return;
-  state.tipo = b.dataset.tipo;
-  state.talla = '';
+document.querySelector('[data-shop-filter]').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+
+  if (b.dataset.cat) {
+    setCat(b.dataset.cat);
+  } else if (b.dataset.tipo) {
+    // Tocar el tipo activo lo quita; elegir un tipo lleva a Gorras
+    state.tipo = state.tipo === b.dataset.tipo ? '' : b.dataset.tipo;
+    if (state.tipo && state.cat !== 'gorras') setCat('gorras');
+    if (state.tipo === 'BROCHE') state.tallas.clear();
+  } else if (b.dataset.talla !== undefined) {
+    const t = b.dataset.talla;
+    state.tallas.has(t) ? state.tallas.delete(t) : state.tallas.add(t);
+    // Una talla de gorra implica gorra cerrada
+    if (state.tallas.size && modoTallas() === 'gorras') {
+      if (state.cat !== 'gorras') state.cat = 'gorras';
+      state.tipo = 'CERRADA';
+    }
+  } else if (b.hasAttribute('data-clear')) {
+    resetFiltros();
+  } else return;
+
   state.page = 1;
   render();
 });
-tallaBox.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-talla]');
-  if (!b) return;
-  state.talla = b.dataset.talla;
-  state.page = 1;
-  render();
-});
+
 pager.addEventListener('click', (e) => {
   const b = e.target.closest('[data-page]');
   if (!b || b.disabled) return;
@@ -188,17 +244,23 @@ document.addEventListener('click', (e) => {
   const norm = (p) => p.replace(/index\.html$/, '');
   if (norm(url.pathname) !== norm(location.pathname)) return;
   e.preventDefault();
-  setFilter(url.searchParams.get('cat'));
+  resetFiltros();
+  setCat(url.searchParams.get('cat'));
+  state.page = 1;
+  render();
   irAlCatalogo();
 });
 
-// Estado inicial desde la URL (?cat=gorras&tipo=cerrada&talla=7 1/4&p=2)
+// Estado inicial desde la URL (?cat=gorras&tipo=cerrada&talla=7 1/8,7 1/4&p=2)
 {
   const q = new URLSearchParams(location.search);
-  state.cat = CATS.includes(q.get('cat')) ? q.get('cat') : 'todos';
+  setCat(q.get('cat'));
   const tipo = (q.get('tipo') || '').toUpperCase();
-  if (state.cat === 'gorras' && TIPOS.includes(tipo)) state.tipo = tipo;
-  if (state.tipo === 'CERRADA' && TALLAS_CERRADA.includes(q.get('talla'))) state.talla = q.get('talla');
+  if (state.cat !== 'zapatos' && TIPOS.some((t) => t.id === tipo)) state.tipo = tipo;
+  const validas = (modoTallas() === 'zapatos' ? TALLAS_CALZADO : TALLAS_CERRADA).map((t) => t.label);
+  if (state.tipo !== 'BROCHE') {
+    (q.get('talla') || '').split(',').filter((t) => validas.includes(t)).forEach((t) => state.tallas.add(t));
+  }
   state.page = Number(q.get('p')) || 1;
   render({ updateURL: false });
 }

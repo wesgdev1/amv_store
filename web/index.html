@@ -151,15 +151,36 @@
             <h2 id="catalogo-title">Catálogo</h2>
           </div>
         </div>
-        <div class="filters" role="group" aria-label="Filtrar por categoría">
-          <button class="chip" type="button" data-filter="todos" aria-pressed="true">Todos <span data-n></span></button>
-          <button class="chip" type="button" data-filter="gorras" aria-pressed="false">Gorras <span data-n></span></button>
-          <button class="chip" type="button" data-filter="zapatos" aria-pressed="false">Zapatos <span data-n></span></button>
+        <!-- Módulo de filtros (siempre visible) -->
+        <div class="shop-filter reveal" data-shop-filter>
+          <div class="shop-filter__head">
+            <p class="shop-filter__title">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+              Filtrar
+            </p>
+            <p class="shop-filter__count" data-result-count aria-live="polite"></p>
+            <button class="shop-filter__clear" type="button" data-clear hidden>Limpiar filtros</button>
+          </div>
+
+          <div class="shop-filter__body">
+            <div class="fgroup">
+              <p class="fgroup__label">Categoría</p>
+              <div class="seg" role="group" aria-label="Categoría" data-cat-group></div>
+            </div>
+
+            <div class="fgroup" data-tipo-group>
+              <p class="fgroup__label">Tipo de gorra</p>
+              <div class="ftiles" role="group" aria-label="Tipo de gorra" data-tipo-tiles></div>
+            </div>
+
+            <div class="fgroup fgroup--wide" data-talla-group>
+              <p class="fgroup__label" data-talla-label>Talla</p>
+              <div class="ftiles ftiles--sizes" role="group" aria-label="Talla" data-talla-tiles></div>
+              <p class="fgroup__note" data-talla-note hidden></p>
+            </div>
+          </div>
         </div>
-        <div class="subfilters" data-subfilters hidden>
-          <div class="filters filters--sub" role="group" aria-label="Tipo de gorra" data-tipo-filters></div>
-          <div class="filters filters--sub" role="group" aria-label="Talla de gorra cerrada" data-talla-filters hidden></div>
-        </div>
+
         <div class="grid" id="catalog-grid" aria-live="polite"></div>
         <nav class="pager" aria-label="Páginas del catálogo" data-pager hidden></nav>
       </div>
