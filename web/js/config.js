@@ -39,7 +39,7 @@ export const CONFIG = {
   instagram: 'amv_store_',
 
   logo: 'https://res.cloudinary.com/v1tbindq/image/upload/v1793993572/WhatsApp_Image_2026-11-02_at_8.42.57_AM.jpg',
-  banner: 'https://res.cloudinary.com/v1tbindq/image/upload/v1793994481/Banner_promocional_de_gorras_AMV_Store_en_lujo_oscuro.png',
+  banner: 'https://res.cloudinary.com/v1tbindq/image/upload/v1795956388/Retrato_promocional_AMV_Store_con_gorras.png',
 
   sedes: [
     {
